@@ -336,10 +336,6 @@ class LocoManager ():
                 return data_dict
 
 
-
-
-
-
     ####################################################
     # Public - read / thread safe updates vi mesg queue
     ####################################################

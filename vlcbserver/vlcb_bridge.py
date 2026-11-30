@@ -6,6 +6,7 @@ import queue
 import logging
 from vlcbserver.extensions import vlcb
 from vlcbserver.railway.loco.locomanager import loco_manager
+from vlcbserver.railway.device.devicemanager import device_manager
 from pyvlcb import VLCB, VLCBOpcode, dfun_to_functions
 from vlcbserver.sse_broadcaster import announcer
 
@@ -122,6 +123,9 @@ def _update_local_state(item):
     # response should be provided a dict which can be sent to send_data
     response = None
     match ret_opcode:
+
+        ## Loco OpCodes
+
         # Allocation of loco 
         case 'PLOC':
             data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
@@ -161,6 +165,19 @@ def _update_local_state(item):
             session = data_entry.get("Session")
             for func_index, func_value in functions.items():
                 loco_manager.update_session_function(session, func_index, func_value)
+
+        ## Device OpCodes
+
+        # Response to query node
+        case 'PNN': 
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            if data_entry['Flags'] & 0x4:
+                mode = "FLiM"
+            else:
+                mode = "SLiM"
+            device_id = data_entry['NN']
+            device_manager.add_device(device_id, mode, vlcb_entry.can_id, data_entry)
+            
 
 
 

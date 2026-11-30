@@ -149,17 +149,20 @@ def create_app(config):
     from vlcbserver.blueprints.auth import auth_blueprint
     from vlcbserver.blueprints.admin import admin_blueprint
     from vlcbserver.blueprints.loco import loco_blueprint
+    from vlcbserver.blueprints.node import node_blueprint
     app.register_blueprint(api_blueprint)
     app.register_blueprint(home_blueprint)
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(admin_blueprint)
     app.register_blueprint(loco_blueprint)
+    app.register_blueprint(node_blueprint)
 
     # Exempt the API blueprint from CSRF API calls can POST to it
     # without needing a web session token
     # Only allowed where api key is used where csrf protection not required
     from vlcbserver.blueprints.api.vlcb import api_vlcb_bp
     from vlcbserver.blueprints.api.loco import api_loco_bp
+    from vlcbserver.blueprints.api.node import api_node_bp
     from vlcbserver.blueprints.api.stream import api_stream_bp
     csrf.exempt(api_blueprint) # NOSONAR
     csrf.exempt(api_vlcb_bp) # NOSONAR

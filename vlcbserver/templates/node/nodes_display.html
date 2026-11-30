@@ -1,0 +1,135 @@
+<div id="nodes-card" 
+     class="card p-4 w-100 shadow-sm" 
+     hx-get="{{ url_for('node.refresh_nodes') }}"
+     hx-trigger="every 3s"
+     hx-vals='{"state_hash": "{{ state_hash }}"}'
+     hx-target="this" 
+     hx-swap="outerHTML">
+     
+    <div class="card-body">
+        
+        <!-- Section 1: Available Devices -->
+        <h3 class="card-title mb-4 border-bottom pb-2">Available Devices</h3>
+        
+        <div class="table-responsive mb-5">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" style="width: 80px;">ID</th>
+                        <th scope="col" style="width: 100px;">Icon</th>
+                        <th scope="col">Name</th>
+                        <th scope="col" class="text-center">Type</th>
+                        <th scope="col" class="text-center">CAN ID</th>
+                        <th scope="col" class="text-center">Num Evs</th>
+                        <!-- Optional future column for actions -->
+                        <!-- <th scope="col" class="text-end">Action</th> -->
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr>
+                        <td class="fw-bold font-monospace">{{ device.id }}</td>
+                        <td>
+                            {% if device.image %}
+                                <img src="{{ url_for('api.node.image', filename=device.image) }}" 
+                                     alt="{{ device.name }}" 
+                                     class="img-thumbnail" 
+                                     style="width: 60px; height: 40px; object-fit: cover;">
+                            {% else %}
+                                <span class="badge bg-light text-muted border">No Image</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-semibold">{{ device.name }}</td>
+                        <td class="text-center">
+                            {{ device.type }}
+                        </td>
+                        <td class="text-center">
+                            {{ device.can_id }}
+                        </td>
+                        <td class="text-center">
+                            {{ device.num_evs }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <!-- No devices -->
+                    <!-- Check if there is a device status message instead-->
+                        {% if device_status is defined and device_status is not none %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted fst-italic py-3">
+                                Searching for new devices.
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted fst-italic py-3">
+                                No devices found.
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Section 2: Other Nodes (eg. GUI entries) -->
+        <h3 class="card-title mb-4 border-bottom pb-2">Other Nodes</h3>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col" style="width: 120px;">Node ID</th>
+                        <th scope="col" class="text-center">Name</th>
+                        <th scope="col" class="text-center">Type</th>
+                        <th scope="col" class="text-center">Num Evs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for api_loco in api_locos %}
+                    <tr>
+                        <td class="fw-bold font-monospace">{{ api_loco.id }}</td>
+                        <td class="text-center">
+                            {% if api_loco.on_track %}
+                                <span class="badge bg-success">On Track</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Off Track</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if api_loco.acquired %}
+                                <span class="badge bg-primary">Acquired</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Released</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if api_loco.shared %}
+                                <span class="badge bg-info text-dark">Shared</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Exclusive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted fst-italic py-3">
+                            No other nodes found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Manual Refresh Button (Forces refresh by omitting state_hash via hx-vals='{}') -->
+        <!-- Also run discover -->
+        <div class="mt-4 pt-2 border-top d-flex gap-2">
+            <button class="btn btn-primary px-4" 
+                    hx-get="{{ url_for('node.discover_refresh_nodes') }}"
+                    hx-vals='{}'>
+                Refresh Status
+            </button>
+        </div>
+
+    </div>
+</div>
