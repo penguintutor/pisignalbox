@@ -18,7 +18,7 @@ from pathlib import Path
 import queue
 from vlcbserver.config import Config
 from vlcbserver.settings import get_config, load_settings, cfg_checks, get_data_dirs
-from vlcbserver.mainthread import run_connected_loop
+from vlcbserver.mainthread import lineup_commands, run_connected_loop
 from vlcbserver.railway.loco.locomanager import loco_manager
 
 
@@ -53,13 +53,16 @@ from vlcbserver.railway.loco.locomanager import loco_manager
 # max_entries = 100
 # This entry is now in the defaults.json
 
+
+
 def flaskThread(app, debug, config):
     tcp_port = config.get("tcp_port")
     host = config.get("hostname")
     print (f"Network address {host}:{tcp_port}")
-    if not debug:
-        log = logging.getLogger('werkzeug')
-        log.setLevel(logging.ERROR)
+    #if not debug:
+    #    log = logging.getLogger('werkzeug')
+    #    log.setLevel(logging.ERROR)
+
     app.run(host=host, port=tcp_port, debug=debug, use_reloader=False, threaded=True)
     
 # Run the main thread for reading and writing to usb.
@@ -77,6 +80,9 @@ def mainThread(debug, config):
             logging.exception (f"Error connecting to {usb_port} - {e}")
             # At the moment stop - perhaps update in future
             break
+
+        # Add initial startup commands to the message queue
+        lineup_commands()
 
         # Once connected, hand control over to the processing loop
         run_connected_loop(usb, config)
@@ -176,7 +182,8 @@ if __name__ == "__main__":
     parser.add_argument('--setup-auth', action='store_true', help='Launch interactive auth setup instead of starting server')
     args = parser.parse_args()
 
-    cfg = Config(base_dir=args.base_dir)
+    debug = args.debug
+    cfg = Config(base_dir=args.base_dir, debug=debug)
 
     # Load and setup config using both config consts and settings
     config = get_config(cfg)

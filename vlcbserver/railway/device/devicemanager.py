@@ -8,6 +8,7 @@ from vlcbserver.config import Config
 from vlcbserver.extensions import vlcb
 from vlcbserver.railway.device.vlcbnode import VLCBNode
 from vlcbserver.railway.device.vlcbev import VLCBEv
+from vlcbserver.railway.device.deviceutils import discover, discover_evn, discover_nevn, discover_nerd
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +47,39 @@ class DeviceManager ():
         """ Extracts from the data (vlcb formatted)"""
         #print (f"Device added {device_id}, {mode}, {can_id}, {data}")
         if device_id in self._devices:
-            logger.info("Duplicate device found")
+            logger.info(f"PNN Duplicate device found {device_id}")
         else:
             self._devices[device_id] = VLCBNode (device_id, mode, can_id, data['ManufId'], data['ModId'], data['Flags'])
+            # Also issue request for discover_evn, nevn and nerd
+            # only run when node is first identified
+            discover_evn(device_id)
+            discover_nevn(device_id)
+            discover_nerd(device_id)
 
+        # Update the snapshot
+        self._snapshot = self._devices.copy()
+
+    def set_numev(self, device_id, numev):
+        if device_id not in self._devices:
+            logger.info(f"NUMEV response for unknown device id {device_id}")
+        else:
+            self._devices[device_id].set_numev(numev)
+        # Update the snapshot
+        self._snapshot = self._devices.copy()
+
+    def set_evspc(self, device_id, evspc):
+        if device_id not in self._devices:
+            logger.info(f"EVNLF response for unknown device id {device_id}")
+        else:
+            self._devices[device_id].set_evspc(evspc)
+        # Update the snapshot
+        self._snapshot = self._devices.copy()
+
+    def add_ev(self, device_id, ev_id, en):
+        if device_id not in self._devices:
+            logger.info(f"EVRSP response for unknown device id {device_id}")
+        else:
+            self._devices[device_id].add_ev(ev_id, en)
         # Update the snapshot
         self._snapshot = self._devices.copy()
 

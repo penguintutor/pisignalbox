@@ -73,8 +73,6 @@ class VLCBNode():
         return None
         
     # Adds ev node
-    # Does not register to the treeview - that needs to be performed on the gui thread
-    # Instead returns the node created so that device_model can emit that to gui thread
     def add_ev(self, ev_id, en):
         # Only add if new - otherwise try update
         if ev_id in self.ev.keys():
@@ -82,10 +80,6 @@ class VLCBNode():
         else:
             self.ev[ev_id]=VLCBEv(self, ev_id, en)
         return self.ev[ev_id]
-
-        # Add Row left to the caller as that can access gui thread
-        #self.gui_node.appendRow(self.ev[ev_id].gui_node)
-
         
     # field is to be updated - this needs to be coded manually
     # Features included = "name"
@@ -136,7 +130,7 @@ class VLCBNode():
             "id": self.node_id,
             "can_id": self.can_id,
             "type": self.get_type(),
-            "num_evs": len(self.ev)
+            "num_evs": "None" if self.numev == -1 else self.numev
         }
     
     def __str__ (self):

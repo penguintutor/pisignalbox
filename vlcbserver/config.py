@@ -10,7 +10,8 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 class Config:
-    def __init__(self, base_dir: Path | str | None = None):
+    def __init__(self, base_dir: Path | str | None = None, debug: bool = False):
+        self.DEBUG = debug
         if base_dir:
             self.BASE_DIR = Path(base_dir).resolve()
         elif "VLCBSERVER_BASE_DIR" in os.environ:
@@ -31,7 +32,7 @@ class Config:
         self.SETUP_CMD = "setup/setup_auth.py"
 
         # Future: Consider overriding using config file or environment variables
-        self.LOGLEVEL_CONSOLE = logging.WARNING
+        self.LOGLEVEL_CONSOLE = logging.DEBUG if debug else logging.WARNING
         self.LOGLEVEL_FILE = logging.INFO
 
         self.LOG_DIR = self.BASE_DIR / 'logs'

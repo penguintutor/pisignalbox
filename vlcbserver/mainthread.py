@@ -4,9 +4,19 @@ import time
 from datetime import datetime
 from vlcbserver.vlcb_bridge import command_queue, add_sensor_update, cleanup_sensor_data
 from vlcbserver.railway.loco.locomanager import loco_manager
+from vlcbserver.railway.device.deviceutils import discover
 from vlcbserver.extensions import vlcb
 
+
 KALIVE_INTERVAL = 3.0   # seconds
+
+
+def lineup_commands():
+    """ Used by run.py to lineup commands to run once connection established
+    # eg. send discovery commands """
+    print (f"Mainthread lining up discover")
+    discover()
+    discover()
 
         
 def run_connected_loop(usb, config):
@@ -27,7 +37,7 @@ def run_connected_loop(usb, config):
             last_kalive = now
 
         ### Check to see if we have any outgoing messages
-        # prioritise sending - so gather all commands
+        # prioritise sending
         while True:
             try:
                 # Read from message queue for any requests from flask
@@ -44,6 +54,7 @@ def run_connected_loop(usb, config):
                 #print(f"Mainthread [Hardware] Sending command to layout: {command}")
                 # Send it to the serial port
                 usb.send_data(command)
+                #print (f"mainthread  sending data {command}")
                 # Also add it to the data - so run_connected_loopother clients can also see it
                 add_sensor_update(datetime.now().strftime('%Y-%m-%d %H:%M:%S') + ",o," + command)
 
@@ -56,10 +67,10 @@ def run_connected_loop(usb, config):
                         _update_loco_status(command_dict)
 
             
-            
         # in_data is a list of data
         # first entry [0] is the number entries - if negative then error
         in_data = usb.read_data()
+        #print (f"Received data {in_data}")
         _process_inbound_data(in_data)
 
 

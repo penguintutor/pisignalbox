@@ -165,6 +165,7 @@ def _update_local_state(item):
             session = data_entry.get("Session")
             for func_index, func_value in functions.items():
                 loco_manager.update_session_function(session, func_index, func_value)
+        # Todo Add ERSTOP
 
         ## Device OpCodes
 
@@ -176,8 +177,20 @@ def _update_local_state(item):
             else:
                 mode = "SLiM"
             device_id = data_entry['NN']
+            print (f"VLCB Bridge - PNN for {device_id}")
             device_manager.add_device(device_id, mode, vlcb_entry.can_id, data_entry)
             
+        # Number of configured events for a node
+        case 'NUMEV':
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            device_manager.set_numev(data_entry['NN'], data_entry['NumEvents'])
+        case 'EVNLF':
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            device_manager.set_evspc(data_entry['NN'], data_entry['EVSPC'])
+        case 'ENRSP':
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            device_manager.add_ev(data_entry['NN'], data_entry['EnIndex'], data_entry['En3_0'])
+
 
 
 

@@ -38,8 +38,6 @@ class ApiHandler(QObject):
         # Allow injection of a mock or alternate client for testing.
         self.server = server_client or VLCBClient(self.url, self.api_key)
 
-        # Add request to be sent next time timer expires
-        #self.send_queue = []
         self.pc_can_id = 60      # CAN ID of CANUSB4
         
         # Current position in server log entries and amount of data received
@@ -185,6 +183,8 @@ class ApiHandler(QObject):
         if "priority" in data_dict and data_dict["priority"] == True:
             self.send_queue.insert(0, data_dict)
         # only add to the list if <= 10 items already
+        # Note that this is less limiting than sounds as 
+        # new API sends less commands than old API 
         if len(self.send_queue) > 10:
             return False
         self.send_queue.append(data_dict)
