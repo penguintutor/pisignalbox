@@ -50,7 +50,8 @@ def check_operator_access():
 @node_blueprint.route('/')
 def dashboard():
     devices = device_manager.get_list_devices()
-    return render_template('node/nodes.html', devices=devices)
+    gui_nodes = []
+    return render_template('node/nodes.html', devices=devices, gui_nodes=gui_nodes)
 
 
 

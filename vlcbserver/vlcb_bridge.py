@@ -177,7 +177,7 @@ def _update_local_state(item):
             else:
                 mode = "SLiM"
             device_id = data_entry['NN']
-            print (f"VLCB Bridge - PNN for {device_id}")
+            #print (f"VLCB Bridge - PNN for {device_id}")
             device_manager.add_device(device_id, mode, vlcb_entry.can_id, data_entry)
             
         # Number of configured events for a node

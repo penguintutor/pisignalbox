@@ -1,6 +1,7 @@
 import logging
 import queue
 import time
+import threading
 from datetime import datetime
 from vlcbserver.vlcb_bridge import command_queue, add_sensor_update, cleanup_sensor_data
 from vlcbserver.railway.loco.locomanager import loco_manager
@@ -9,13 +10,22 @@ from vlcbserver.extensions import vlcb
 
 
 KALIVE_INTERVAL = 3.0   # seconds
+DELAY_DISCOVER = 15     # seconds
 
 
 def lineup_commands():
     """ Used by run.py to lineup commands to run once connection established
     # eg. send discovery commands """
-    print (f"Mainthread lining up discover")
+    # immediate discover
     discover()
+    # Delayed discover to allow cbus time to respond
+    timer = threading.Timer(DELAY_DISCOVER, run_delayed_discover)
+    timer.daemon = True
+    timer.start()
+
+
+def run_delayed_discover():
+    print ("Delayed discover")
     discover()
 
         

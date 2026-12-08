@@ -78,36 +78,24 @@
             <table class="table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col" style="width: 120px;">Node ID</th>
-                        <th scope="col" class="text-center">Name</th>
+                        <th scope="col" style="width: 120px;">Name</th>
                         <th scope="col" class="text-center">Type</th>
-                        <th scope="col" class="text-center">Num Evs</th>
+                        <th scope="col" class="text-center">Num States</th>
+                        <th scope="col" class="text-center">Current State</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for api_loco in api_locos %}
+                    {% for gui_node in gui_nodes %}
                     <tr>
-                        <td class="fw-bold font-monospace">{{ api_loco.id }}</td>
+                        <td class="fw-bold font-monospace">{{ gui_node.name }}</td>
                         <td class="text-center">
-                            {% if api_loco.on_track %}
-                                <span class="badge bg-success">On Track</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Off Track</span>
-                            {% endif %}
+                            {{ gui_node.type }}
                         </td>
                         <td class="text-center">
-                            {% if api_loco.acquired %}
-                                <span class="badge bg-primary">Acquired</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Released</span>
-                            {% endif %}
+                            {{ gui_node.num_states }}
                         </td>
                         <td class="text-center">
-                            {% if api_loco.shared %}
-                                <span class="badge bg-info text-dark">Shared</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Exclusive</span>
-                            {% endif %}
+                            {{ gui_node.state }}
                         </td>
                     </tr>
                     {% else %}
