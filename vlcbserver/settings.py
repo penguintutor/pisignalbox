@@ -11,6 +11,26 @@ from vlcbserver.config import Config
 
 logger = logging.getLogger(__name__)
 
+### Directories from guiclient app.py
+# filenames are relative to data directory
+# by default that is basedir/data/
+dirs = {
+    'locos': 'locos/',
+    'layouts': 'layouts/',
+    'rules': 'rules/',
+    'automation': 'automation/'
+    }
+
+
+files = {
+    'defaults': 'default-settings.json',
+    'settings': 'settings.json',
+    'locos': 'locos.json',
+    'rules': 'rules.json',
+    'layouts': 'layouts.json'
+    }
+
+
 def load_settings(default_path, custom_path):
     # Load defaults first
     try:
@@ -150,4 +170,56 @@ def get_data_dirs(config=None):
         else:
             logger.warning (f"Server data dir path is not valid {full_path}")
 
-    return data_dirs
+    # Final step is to reverse so that the latest (most recent) directory comes first
+    return list(reversed(data_dirs))
+
+
+def get_layout_dir_filename(data_dirs):
+    # read in data dirs - already reverse order so latest is priority
+    # rest all maintain same order - latest first using this reversed
+    setting_entries = _load_settings(data_dirs)
+    layoutfile = setting_entries.get('layoutfile')
+    # find which directory it is in
+    # Add this dir to the filename - if it exists then add to settings return
+    for data_dir in data_dirs:
+        full_path_dir = data_dir / dirs['layouts']
+        full_path_file = full_path_dir / layoutfile
+        if full_path_file.is_file():
+            return full_path_dir, layoutfile
+    # If not found then return None for both directory and filename
+    return (None, None)
+
+def _load_settings(data_dirs):
+    """ Loads the defaults and settings from data directories """
+    # layouts_dir = dir / "layouts"
+    settings = {}
+    # first load default
+    filename = files['defaults']
+    new_settings = _load_settings_from_file (data_dirs, filename)
+    if new_settings != None:
+        # merge settings into dict (same as settings.update(new_settings))
+        settings |= new_settings
+    filename = files['settings']
+    new_settings = _load_settings_from_file (data_dirs, filename)
+    if new_settings != None:
+        # merge settings into dict (same as settings.update(new_settings))
+        settings |= new_settings
+    return settings
+
+
+def _load_settings_from_file (data_dirs, filename):
+    for data_dir in data_dirs:
+        # Add this dir to the filename - if it exists then add to settings return
+        full_path_file = data_dir / filename
+        if full_path_file.is_file():
+            with open(full_path_file, 'r') as f:
+                new_settings = json5.load(f)
+                if new_settings:
+                    return new_settings
+    # If not found then return None
+    return None
+
+
+
+
+

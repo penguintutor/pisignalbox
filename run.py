@@ -17,8 +17,9 @@ import json5
 from pathlib import Path
 import queue
 from vlcbserver.config import Config
-from vlcbserver.settings import get_config, load_settings, cfg_checks, get_data_dirs
+from vlcbserver.settings import get_config, load_settings, cfg_checks, get_data_dirs, get_layout_dir_filename
 from vlcbserver.mainthread import lineup_commands, run_connected_loop
+from vlcbserver.railway.layout.layout import Layout
 from vlcbserver.railway.loco.locomanager import loco_manager
 
 
@@ -97,6 +98,14 @@ def load_data_files (config):
     data_dirs = get_data_dirs(config)
 
     loco_manager.load_locos(data_dirs)
+
+    layout_dir, layout_filename = get_layout_dir_filename(data_dirs)
+
+    if layout_dir == None or layout_filename == None:
+        # Todo - possibly create default file instead
+        print ("Error - no layout file found")
+    # Loads the layout and passes itself into the track_view_manager
+    Layout(layout_dir, layout_filename)
 
 def gunicorn_app():
     """

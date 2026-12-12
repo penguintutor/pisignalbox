@@ -19,6 +19,7 @@ from vlcbserver.core.utils import role_required
 from vlcbserver.constants import ROLES
 from vlcbserver.railway.device import devicemanager
 from vlcbserver.railway.device.devicemanager import device_manager
+from vlcbserver.railway.trackview.trackviewmanager import track_view_manager
 from . import node_blueprint
 
 
@@ -48,34 +49,6 @@ def check_operator_access():
 
 # Default page is the nodes list
 @node_blueprint.route('/')
-def dashboard():
-    devices = device_manager.get_list_devices()
-    gui_nodes = []
-    return render_template('node/nodes.html', devices=devices, gui_nodes=gui_nodes)
-
-
-
-""" Display - holds hash of page sent to only refresh when there are changes """
-def get_nodes_context():
-    """Fetches loco lists and calculates a deterministic state hash."""
-    available_devices = device_manager.get_list_devices()
-
-    api_devices = []
-
-    # Convert to JSON string to hash the current state
-    # (If using objects/dataclasses, convert to dicts or tuples first)
-    state_str = json.dumps({"avail": available_devices, "api": api_devices}, sort_keys=True)
-    # The hash is just used to check whether to refresh the page - not for security
-    state_hash = hashlib.md5(state_str.encode('utf-8'), usedforsecurity=False).hexdigest()
-
-    return {
-        "devices": available_devices,
-        "api_locos": api_devices,
-        "state_hash": state_hash
-    }
-
-
-
 @node_blueprint.route('/nodes')
 def list_nodes():
     """Initial full page load."""
@@ -107,3 +80,28 @@ def discover_refresh_nodes():
     if not context['devices']: 
         context['device_status'] = "Discovering new devices"
     return render_template('node/nodes_display.html', **context)
+
+
+####################################################
+# Helper functions
+####################################################
+
+""" Display - holds hash of page sent to only refresh when there are changes """
+def get_nodes_context():
+    """Fetches loco lists and calculates a deterministic state hash."""
+    available_devices = device_manager.get_list_devices()
+
+    track_view_nodes = track_view_manager.get_nodes_list_dict()
+    #print (f"Routes: Nodes are: {track_view_nodes}")
+
+    # Convert to JSON string to hash the current state
+    # (If using objects/dataclasses, convert to dicts or tuples first)
+    state_str = json.dumps({"avail": available_devices, "track_view_nodes": track_view_nodes}, sort_keys=True)
+    # The hash is just used to check whether to refresh the page - not for security
+    state_hash = hashlib.md5(state_str.encode('utf-8'), usedforsecurity=False).hexdigest()
+
+    return {
+        "devices": available_devices,
+        "track_view_nodes": track_view_nodes,
+        "state_hash": state_hash
+    }

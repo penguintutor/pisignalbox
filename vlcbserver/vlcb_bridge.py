@@ -166,6 +166,9 @@ def _update_local_state(item):
             for func_index, func_value in functions.items():
                 loco_manager.update_session_function(session, func_index, func_value)
         # Todo Add ERSTOP
+        # Todo add device status updates - update trackviewnode from layouts
+        # eg. from track_view_manager or
+        # self.active_layout.track_view_nodes
 
         ## Device OpCodes
 

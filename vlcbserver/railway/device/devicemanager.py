@@ -1,3 +1,4 @@
+# Device Manager for Server
 import json5
 # Uses json when updating files that don't need comment - includes "" around keys
 import json

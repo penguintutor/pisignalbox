@@ -1,0 +1,251 @@
+# Track View Display handles the layout area of the screen - showing the layout image
+# and then other buttons etc.
+# This is a subclass of a QLabel class (which is used to house the image)
+
+# The components that are placed on the layoutdisplay are based on track_view_nodes
+
+# This is ui.layoutDisplayLabel - within the UI file
+# Note that the ui file uses layout rather than trackview
+
+import sys, os
+import json
+from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget, QMainWindow
+from PySide6.QtGui import QMouseEvent, QPixmap, QColor, QPainter, QFont, QPen, QBrush, QCursor, QImage
+from PySide6.QtCore import Qt, QPoint, QSize, QRect
+import logging
+from pathlib import Path
+from core import RESOURCES_DIR
+from .trackviewlabel import TrackViewLabel
+from .trackviewbutton import TrackViewButton
+from .trackviewnode import TrackViewNode
+
+logger = logging.getLogger(__name__)
+
+class TrackViewDisplay(QLabel):
+    def __init__(self, parent):
+        super().__init__(parent)
+        
+        # Main window is not known here (as parent is within .ui) - store when passing railway / layout
+        self.mainwindow = None
+        self.layout = None		# Railway is the layout class - known as railway for consistancy with mw and avoid conflict with layout
+        
+        self.setMouseTracking(True)  # Enable mouse tracking even when no button is pressed
+        
+        # Is an object selected (for dragging etc.)
+        self.selected = None
+
+        self.canvas = None
+        self.cursor = QCursor()
+
+        # whenever changing canvas / pixmap size - do it through this
+        # so we use same size for pixmap and status images
+        self.canvas_size = QSize(200, 200)
+
+        # All buttons / labels etc. have been moved to railway.track_view_nodes
+        # Contains all the objects to display
+        # buttons and labels have been moved into track_view_nodes
+
+        # Mode is control or edit
+        self.mode = "control"
+        # Set default size of close button
+        # Move later to allow for scaling 
+        self.close_button_rect = QRect(50, 50, 30, 30)
+        
+        close_image_file = RESOURCES_DIR / "close-icon.png"
+        self.close_image = QImage (close_image_file)
+        
+        
+    def paintEvent (self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        
+        #Set global rendering hints for smoother drawing
+        painter.setRenderHint(QPainter.Antialiasing)
+        
+        painter.setPen(QColor("darkblue"))
+        brush = QBrush()
+        brush.setColor(QColor('darkblue'))
+        brush.setStyle(Qt.SolidPattern)
+        painter.setBrush(brush)
+        
+        for object in self.layout.track_view_nodes:
+            object.paint(painter)
+            
+        # If in edit mode then show the cross
+        if self.mode == "edit":
+            #close_point = QPoint (self.canvas_size.width() - 50, 50)
+            # Position rect at top right
+            #print ("TrackViewDisplay Painting close button")
+            self.close_button_rect.moveTo(self.canvas_size.width() - 50, self.close_button_rect.y())
+            painter.drawImage(self.close_button_rect, self.close_image)
+            
+        painter.end()
+        self.update()
+        
+    # Update reloads data from the layout (if layout changed etc.)
+    # Aslso used during initial setup
+    def update(self):
+        self.load_image()
+
+    # Set the layout - also set the mainwindow
+    def set_layout (self, mainwindow, layout):
+        self.mainwindow = mainwindow
+        self.layout = layout
+        # Load the objects
+        self.update()
+        
+          
+
+    def load_image (self):
+        image_file = self.layout.get_layout_image()
+        self.canvas = QPixmap(image_file)
+        if self.canvas.isNull():
+            print (f"Error Failed to load image {image_file}")
+        
+        # Initial pixmap size is incorrect - instead use approximation based on window size
+        w = self.mainwindow.ui.size().width() - 330
+        h = self.mainwindow.ui.size().height() - 60
+        self.canvas_size = QSize(w, h)
+        
+        scaled_pixmap = self.canvas.scaled(self.canvas_size, Qt.KeepAspectRatio)
+        self.setPixmap(scaled_pixmap)
+        
+        # Adjust Size updates the label so that querying the size gives correct values
+        self.adjustSize()
+        button_settings = {
+            'size': (2,2),
+            # Future these are not currently used - see layoutbutton values
+            'color_on': '#00FF00', 'color_off': '#FF0000', 'color_unknown': '#555555'
+            }
+        logger.debug(f"button settings not current used {button_settings}")
+
+       
+    def resizeEvent(self, event=None):
+        self.canvas_size = self.size()
+        scaled_pixmap = self.canvas.scaled(self.canvas_size, Qt.KeepAspectRatio)
+        self.setPixmap(scaled_pixmap)
+        # other objects are drawn through a paintEvent which is called
+        # whenever the Pixmap is replaced
+        self.adjustSize()
+
+
+    # Handle mouse clicks on the LayoutDisplay
+    # This overrides the standard mouse press event
+    # to detect when a mouse is pressed (left or right)
+    def mousePressEvent(self, event: QMouseEvent):
+        if self.mode == "edit":
+            self.editMousePress (event)
+        else:
+            self.controlMousePress (event)
+    
+    # Mouse press whilst in control mode - if click on object then typically create an AppEvent
+    def controlMousePress  (self, event: QMouseEvent):
+        if event.button() == Qt.MouseButton.LeftButton:
+            mouse_pos = event.position().toPoint()
+            click_pos = self.pixel_to_percent(mouse_pos)
+            # Test all buttons for click, if multiple hit then use one closest
+            self.selected = self.nearest_to_click(click_pos)
+            if self.selected == None:
+                return
+            self.selected.control_button_click()
+        elif event.button() == Qt.MouseButton.RightButton:
+            # Future - add handling of right button here
+            pass
+    
+    # Mouse press in edit mode
+    def editMousePress  (self, event: QMouseEvent):
+        if event.button() == Qt.MouseButton.LeftButton:
+            mouse_pos = event.position().toPoint()
+            click_pos = self.pixel_to_percent(mouse_pos)
+            # Check for close button before any other objects
+            # There is a risk that an object is placed under and cannot be moved
+            # in that case the window will need to be resized so that the object can be seen
+            # Uses mouse_pos as that relates to rect 
+            if self.close_button_rect.contains (mouse_pos):
+                # Calls mainwindow - so as to reset menus etc
+                self.mainwindow.layout_edit("control")
+            # Test all buttons for click, if multiple hit then use one closest
+            self.selected = self.nearest_to_click(click_pos)
+            if self.selected == None:
+                return
+        elif event.button() == Qt.MouseButton.RightButton:
+            # Future add handling of right mouse button here
+            pass
+        
+    # Find nearest object to click that is touched
+    # separates two nearby objects
+    # types can be "buttons", "labels" or "all"
+    #click_pos is percentage
+    def nearest_to_click(self, click_pos, types="all"):
+        nearest_object = None
+        # set distance to a value far beyond any reasonable range (1000)
+        # saves needing to test for a null value
+        nearest_distance = 1000
+        for trackviewnode in self.layout.track_view_nodes:
+            # result is None if no matches or (object, distance)
+            result = trackviewnode.nearest_to_click(click_pos, types)
+            if result == None:
+                continue
+            if result[1] < nearest_distance:
+                nearest_object = result[0]
+                nearest_distance = result[1]
+        if nearest_object == None:
+            return None
+        # get offset to the nearest object
+        offset_percentage = nearest_object.get_offset(click_pos)
+        self.click_offset = QPoint(*nearest_object.pixel_pos(offset_percentage))
+        return nearest_object
+                    
+    def mouseMoveEvent(self, event: QMouseEvent):
+        # Drag event
+        if self.selected != None and self.mode == "edit" and event.buttons() & Qt.MouseButton.LeftButton:
+            # Set move cursor
+            self.cursor.setShape(Qt.DragMoveCursor)
+            self.setCursor(self.cursor)
+            current_pos = event.position().toPoint()
+            new_pos = self.pixel_to_percent(current_pos - self.click_offset)
+            # if out of bounds then cancel the drag
+            if new_pos[0] < 0 or new_pos[1] < 0 or new_pos[0] + self.selected.size[0] >= 100 or new_pos[1] + self.selected.size[1] >= 100:
+                # leave selected but don't move it until the cursor goes back into the area
+                pass
+            # otherwise update the object pos
+            else:
+                self.selected.pos = new_pos
+        else:
+            # You can also detect mouse movement without a button pressed (hovering)
+            pass # Or do something if you want to track mouse position without dragging
+
+    def mouseReleaseEvent(self, event: QMouseEvent):
+        # Set unselected (doesn't matter which mode we are in)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.selected = None
+            self.cursor.setShape(Qt.ArrowCursor)
+            self.setCursor(self.cursor)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent):
+        pass
+
+    # Convert pixels to percentage
+    # by default (rel=False) then calculates based on absolute position
+    # factoring in the difference betwen label and image size
+    # If rel=True then ignore that and calculate relative value
+    def pixel_to_percent (self, position, rel=False):
+        image_size = self.pixmap().size()
+        # allow position to be a a list/tuple or a QObject type
+        if isinstance(position, (list, tuple)):
+            x_val = position[0]
+            y_val = position[1]
+        else:
+            x_val = position.x()
+            y_val = position.y()
+        
+        # subtract height1/2 height difference if not relative
+        ## canvas size and image_size report the same value
+        ## calling adjustSize() has positioned the image to the top - so this is no longer needed
+
+        # now have actual pos within the image pixmap (if not relative)
+        # calculate as a percentage of image_size
+        x_percent = (x_val / image_size.width()) * 100
+        y_percent = (y_val / image_size.height()) * 100
+        return [x_percent, y_percent]
+

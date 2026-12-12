@@ -85,17 +85,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for gui_node in gui_nodes %}
+                    {% for track_view_node in track_view_nodes %}
                     <tr>
-                        <td class="fw-bold font-monospace">{{ gui_node.name }}</td>
+                        <td class="fw-bold font-monospace">{{ track_view_node.name }}</td>
                         <td class="text-center">
-                            {{ gui_node.type }}
+                            {{ track_view_node.type }}
                         </td>
                         <td class="text-center">
-                            {{ gui_node.num_states }}
+                            {{ track_view_node.num_states }}
                         </td>
                         <td class="text-center">
-                            {{ gui_node.state }}
+                            {{ track_view_node.state }}
                         </td>
                     </tr>
                     {% else %}

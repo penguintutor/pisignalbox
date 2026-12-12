@@ -25,7 +25,7 @@ def lineup_commands():
 
 
 def run_delayed_discover():
-    print ("Delayed discover")
+    #print ("Delayed discover")
     discover()
 
         

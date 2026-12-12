@@ -1,0 +1,220 @@
+# Class to hold details about the layout / locos etc
+# Reads data from layout.json file
+# FUTURE: add multiple layout files
+import json
+import os
+from vlcbserver.railway.trackview.trackviewnode import TrackViewNode
+from pathlib import Path
+from vlcbserver.railway.trackview.trackviewmanager import track_view_manager
+
+
+# Holds specific information about the layout
+# can also be useful for giving friendly names to replace nodeIDs
+# layout_file - filename must be provided, but if not exist it will be created without warning
+
+# active is optional (default True)
+# if set to false allows Layout to be loaded without replacing current Layout
+
+class Layout():
+    def __init__ (self, layout_dir, layout_file, active=True):
+        #print (f"Layout: Reading Layout dir {layout_dir} file {layout_file}")
+        self.active = active
+        self.layout_file = layout_file
+        self.layout_dir = layout_dir
+        self.layout_data = {}
+
+        # pass self to track_view_manager so that don't need
+        # to double register track_view_nodes
+        
+        # general settings are stored in self.layout_data
+        # Objects on the GUI are saved under trackviewnodes
+        self.track_view_nodes = []
+        # Load the layout from the file
+        self.load_file()
+
+        # If this is our active layout
+        # Pass self on to TrackViewManager so it can access the
+        # nodes from Layout
+        if self.active:
+            track_view_manager.register_layout(self)
+
+    def node_name_to_key(self, name):
+        for i in range (len(self.track_view_nodes)):
+            if self.track_view_nodes[i].name == name:
+                return i
+        return None
+
+    def get_node_from_name(self, name):
+        node_id = self.node_name_to_key(name)
+        if node_id == None: 
+            return None
+        return self.track_view_nodes[node_id]
+
+    def set_title (self, title):
+        # title is required / created when loading file  so no need to check it exists
+        self.layout_data['title'] = title
+        # perform save whenever title is updates
+        self.save_file()
+        
+    # Title is mandatory, but still have a getter that just returns it for consistancy with set
+    def get_title (self):
+        return self.layout_data['title']
+
+
+    # Call without filename to load current layout
+    # Add filename to replace the current layout_file
+    # Note does not check for existing file - but that would mean a corrupt layouts file
+    def load_file (self, layout_filename=None):
+        #print (f"Loading file {layout_filename}")
+        if layout_filename != None and layout_filename != "":
+            self.layout_file = layout_filename
+        if self.layout_file != None:
+            filename = self.layout_dir / self.layout_file
+            try:
+                with open(filename, 'r') as data_file:
+                    self.layout_data = json.load(data_file)
+            except FileNotFoundError:
+                print (f"No layout file '{filename}' using default values")
+                self.layout_data = {}
+            except json.JSONDecodeError as e:
+                print (f"Invalid file format for {filename} - {e}")
+            except Exception as e: 
+                print (f"Unknown error loading file {filename} - {e}")
+        else:
+            self.layout_data = {}
+        # If no title (eg. new filename - then set)
+        # If it's being created through dialog then that should change to new title
+        # It it's first run then this title will be created for the default
+        if 'title' not in self.layout_data:
+            self.layout_data['title'] = "Default Layout"
+            
+        # Check for old version - this will be removed in future version
+        # Deprecated - remove this in future:
+        if "guiobjects" in self.layout_data:
+            print (f"Layout file {self.layout_file} is for an older version")
+            print ("To upgrade choose Tools -> Layout Edit and then click on close.")
+        
+
+        # Load the trackviewnodes from self.layout_data['trackviewnodes']
+        # First reset trackviewnodes so we don't add to the end of existing
+        self.track_view_nodes = []
+        # If no objects in the layout_data then nothing else to do
+        # Deprecated: remove guiobjects reference in future
+        if 'trackviewnodes' not in self.layout_data and "guiobjects" not in self.layout_data:
+            print (f"No trackviewnodes {self.layout_data}")
+            return
+        
+        # New format uses track_nodes, old uses gui_objects
+        # Can load both, and merge
+        track_nodes = self.layout_data.get('trackviewnodes', [])
+        gui_objects = self.layout_data.get('guiobjects', [])
+        all_objects = track_nodes + gui_objects
+        # Read in the nodes
+        self._read_track_nodes(all_objects)
+
+        # Now remove the gui_object values - if save then it will save as trackviewnodes
+        # Deprecated - remove in future
+        # If doesn't exist then pop None
+        self.layout_data.pop('guiobjects', None)
+
+
+    def _read_track_nodes (self, track_nodes):
+        """ Reads in the track nodes, called during load file"""
+        for entry in track_nodes:
+            if 'object' in entry.keys():
+                if entry['object'] == 'gui':
+                    #self.layout.trackviewnodes.append(TrackViewNode(self, entry['type'], entry['name'], {}))
+                    self.add_track_view_node(entry['type'], entry['name'])
+                elif entry['object'] == 'button':
+                    track_view_node_name = entry.get('trackviewnode', entry.get("guiobject"))
+                    track_view_node_id = self.gui_name_toid(track_view_node_name)
+                    self.track_view_nodes[track_view_node_id].add_button(entry['button_type'], entry['settings'], entry['pos'])
+                elif entry['object'] == 'label':
+                    track_view_node_name = entry.get('trackviewnode', entry.get("guiobject"))
+                    track_view_node_id = self.gui_name_toid(track_view_node_name)
+                    self.track_view_nodes[track_view_node_id].add_label(entry['label_type'], entry['settings'], entry['pos'])
+
+            
+            
+                
+    def add_track_view_node (self, device_type, device_name):
+        # WARNING: the id for the track_view_node must match the index position in the list
+        # If anything to remove elements then must update all subsequent ids
+        self.track_view_nodes.append(TrackViewNode(self, device_type, device_name, len(self.track_view_nodes), {}))
+        # Todo - Trigger update (if required)
+        
+    # Labels and buttons are added to trackviewnodes 
+    # Here pos is optional so it's moved to the end
+    def add_label (self, gui_node_name, label_type, settings, pos=(5,5)):
+        gui_node_id = self.gui_name_toid(gui_node_name)
+        # check gui node is valid (no reason it shouldn't be)
+        if gui_node_id < 0:
+            print (f"Invalid gui name {gui_node_name}")
+        self.track_view_nodes[gui_node_id].add_label (label_type, settings, pos)
+        
+    def add_button (self, gui_node_name, button_type, settings, pos=(5,5)):
+        gui_node_id = self.gui_name_toid(gui_node_name)
+        # check gui node is valid (no reason it shouldn't be)
+        if gui_node_id < 0:
+            print (f"Invalid gui name {gui_node_name}")
+        self.track_view_nodes[gui_node_id].add_button (button_type, settings, pos)
+        
+    # From name get pos in list
+    # used when adding buttons / labels etc.
+    def gui_name_toid (self, gui_name):
+        for i in range (0, len(self.track_view_nodes)):
+            if self.track_view_nodes[i].name == gui_name:
+                return i
+        # Shouldn't return -1 as gui wouldn't show name that doesn't exist
+        return -1
+        
+
+    # For the setters then unless part of a multi-item update then save immediately
+    def set_layout_image (self, filename):
+        self.layout_data['layoutimage'] = filename
+        self.save_file()
+
+    def get_node_from_name (self, name):
+        for node in self.track_view_nodes:
+            if node.name == name:
+                return node
+        return None
+        
+        
+    def get_layout_image (self):
+        # check we have an image - if not return default
+        # Only checks for a defined entry - can return invalid name if corrupt .json file or file deleted
+        if 'layoutimage' in self.layout_data:
+            return os.path.join(self.layout_dir, self.layout_data['layoutimage'])
+        else:
+            # Todo - no directory in the image file name - needs to be handled elsewhere
+            return "nolayout.png"
+        
+    def get_layout_objs_file (self):
+        # Returns filename - file may not exist if this is new
+        return self.layout_objs_file
+    
+    def save_file (self):
+        filename = os.path.join(self.layout_dir, self.layout_file)
+        
+        # Add all gui objects into self.layout_data['trackviewnodes']
+        
+        # clear out any existing objects
+        self.layout_data['trackviewnodes'] = []
+
+        for object in self.track_view_nodes:
+            self.layout_data['trackviewnodes'].extend(object.get_save_objects())
+        
+        
+        try:
+            with open(filename, 'w') as data_file:
+                json.dump(self.layout_data, data_file, indent=4)
+        except Exception as e:
+            print (f"Error saving layout file {filename} {e}")
+            
+    def gui_object_names (self):
+        return_list = []
+        for object in self.track_view_nodes:
+            return_list.append(object.name)
+        return return_list
+                   
