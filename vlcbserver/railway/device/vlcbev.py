@@ -1,8 +1,4 @@
-# This class object is intended for for use within the GUI only
-# It closely couples the nodes to QStandardItems which makes it easier to update the GUI
-# but at the expense of coupling this to the GUI. 
-
-from PySide6.QtGui import QStandardItemModel, QStandardItem
+# Extracted from the GUI - no longer tied in pyside
 from time import time
 
 
@@ -16,7 +12,6 @@ class VLCBEv():
         self.node = node    # Link to parent
         self.ev_id = ev_id  # Index of event EN#
         self.en = en        # Stored value of the event (EN3 to EN0)
-        self.gui_node = QStandardItem(f"EV {self.ev_id} : {self.name}")
         
     # Return parent node_id
     def get_node_id (self):
@@ -54,7 +49,6 @@ class VLCBEv():
         if en == self.en:
             return False
         self.en = en
-        self.gui_node.setText(f"EV {self.ev_id} : {self.name}")
         
     # updates any of the entries - based on dict
     # ev_id cannot be changed as that is the unique identifier for the node
@@ -71,7 +65,7 @@ class VLCBEv():
                         items_changed += 1
         return items_changed
     
-    def __str__ (self):
+    def __str__ (self):# Unknown field
         node_string = f"EV {self.ev_id}, {self.name}"
         return node_string
     

@@ -84,6 +84,15 @@ class DeviceManager ():
         # Update the snapshot
         self._snapshot = self._devices.copy()
 
+    def set_ev_status(self, device_id, ev_id, status):
+        if device_id not in self._devices:
+            logger.info(f"Set EV status for unknown device id {device_id}")
+        else:
+            self._devices[device_id].add_ev(ev_id, en)
+        # Update the snapshot
+        self._snapshot = self._devices.copy()
+
+
     def remove_device(self, device_id):
         if device_id in self._devices:
             del self._devices[device_id]

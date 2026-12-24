@@ -89,9 +89,17 @@ class VLCBNode():
         if field == "name":
            self.ev[ev_id].set_name(value)
            return True
-        # Unknown field
+        elif field == "status" or field == "en":
+            self.ev[ev_id].en = value
         else:
             return False
+
+    def set_ev_value (self, ev_id, value):
+        if ev_id not in self.ev.keys():
+            return False
+        return self.update_ev(ev_id, "value", value)
+        
+    
         
     # updates any of the entries - based on dict
     # Node_id cannot be changed as that is the unique identifier for the node
@@ -182,5 +190,4 @@ class VLCBNode():
         self.update_time()
         self.evspc = evspc
         self.update_gui_node_string()
-        
-    
+

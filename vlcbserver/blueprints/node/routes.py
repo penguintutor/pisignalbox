@@ -56,6 +56,7 @@ def list_nodes():
     return render_template('node/nodes.html', **context)
 
 
+
 @node_blueprint.route('/refreshnodes')
 def refresh_nodes():
     """HTMX polling and manual refresh endpoint."""
@@ -80,6 +81,20 @@ def discover_refresh_nodes():
     if not context['devices']: 
         context['device_status'] = "Discovering new devices"
     return render_template('node/nodes_display.html', **context)
+
+
+@node_blueprint.route('/device')
+def show_device():
+    # Device_id is required - else return to the device list
+    device_id = request.args.get('id', type=int)
+    if device_id is None:
+        return redirect(url_for('.list_nodes'))
+    device_data = {}
+    device = device_manager.get_device_by_id(device_id)
+    if device is None:
+        return redirect(url_for('.list_nodes'))
+    return render_template('node/device.html', info=device_data)
+
 
 
 ####################################################

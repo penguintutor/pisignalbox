@@ -7,6 +7,7 @@ import logging
 from vlcbserver.extensions import vlcb
 from vlcbserver.railway.loco.locomanager import loco_manager
 from vlcbserver.railway.device.devicemanager import device_manager
+from vlcbserver.railway.trackview.trackviewmanager import track_view_manager
 from pyvlcb import VLCB, VLCBOpcode, dfun_to_functions
 from vlcbserver.sse_broadcaster import announcer
 
@@ -193,6 +194,16 @@ def _update_local_state(item):
         case 'ENRSP':
             data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
             device_manager.add_ev(data_entry['NN'], data_entry['EnIndex'], data_entry['En3_0'])
+
+        # Device status updates
+        case _ if ret_opcode in VLCBOpcode.accessory_codes['on']:
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            device_manager.set_ev_value(data_entry['NN'], data_entry['EnIndex'], "on")
+
+
+        case _ if ret_opcode in VLCBOpcode.accessory_codes['off']:
+            data_entry = VLCBOpcode.parse_data(vlcb_entry.data)
+            device_manager.set_ev_value(data_entry['NN'], data_entry['EnIndex'], "off")
 
 
 
