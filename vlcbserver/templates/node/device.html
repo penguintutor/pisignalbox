@@ -2,6 +2,17 @@
 
 {% block content %}
 
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('node.list_nodes') }}">Nodes & Devices</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+            {{ device.name if device is defined and device is not none else 'Device Details' }}
+        </li>
+    </ol>
+</nav>
+
 <div class="appsettings-panel">
     <div class="appsettings-header">
         <div>
@@ -15,5 +26,7 @@
         </div>
     </div>
 </div>
+
+
 
 {% endblock %}

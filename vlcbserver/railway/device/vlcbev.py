@@ -28,6 +28,10 @@ class VLCBEv():
     def get_en (self):
         return self.en
 
+    # Todo: Add status string
+    def get_state (self):
+        return self.en
+
     # Is it long format
     # basic check just look for <= ffff for short
     def is_long (self):

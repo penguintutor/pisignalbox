@@ -1,107 +1,115 @@
 <div id="nodes-card" 
      class="card p-4 w-100 shadow-sm" 
-     hx-get="{{ url_for('node.refresh_nodes') }}"
-     hx-trigger="every 3s"
+     hx-get="{{ url_for('node.refresh_device', id=device.node_id) }}"
+     hx-trigger="every 30s"
      hx-vals='{"state_hash": "{{ state_hash }}"}'
      hx-target="this" 
      hx-swap="outerHTML">
-     
+     <!-- Refresh is much slower than device list -->
     <div class="card-body">
         
-        <!-- Section 1: Available Devices -->
-        <h3 class="card-title mb-4 border-bottom pb-2">Available Devices</h3>
+        <!-- Section 1: Device Parameters -->
+        <h3 class="card-title mb-4 border-bottom pb-2">Device Parameters</h3>
         
         <div class="table-responsive mb-5">
             <table class="table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col" style="width: 80px;">ID</th>
-                        <th scope="col" style="width: 100px;">Icon</th>
-                        <th scope="col">Name</th>
-                        <th scope="col" class="text-center">Type</th>
-                        <th scope="col" class="text-center">CAN ID</th>
-                        <th scope="col" class="text-center">Num Evs</th>
-                        <!-- Optional future column for actions -->
-                        <!-- <th scope="col" class="text-end">Action</th> -->
+                        <th scope="col" style="width: 35%;">Parameter</th>
+                        <th scope="col">Value</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for device in devices %}
+                    {% if device is defined and device is not none %}
                     <tr>
-                        <td class="fw-bold font-monospace">{{ device.id }}</td>
-                        <td>
-                            {% if device.image %}
-                                <img src="{{ url_for('api.node.image', filename=device.image) }}" 
-                                     alt="{{ device.name }}" 
-                                     class="img-thumbnail" 
-                                     style="width: 60px; height: 40px; object-fit: cover;">
-                            {% else %}
-                                <span class="badge bg-light text-muted border">No Image</span>
-                            {% endif %}
-                        </td>
+                        <th scope="row" class="text-muted fw-semibold">Device Name</th>
                         <td class="fw-semibold">{{ device.name }}</td>
-                        <td class="text-center">
-                            {{ device.type }}
-                        </td>
-                        <td class="text-center">
-                            {{ device.can_id }}
-                        </td>
-                        <td class="text-center">
-                            {{ device.num_evs }}
-                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="text-muted fw-semibold">Node ID</th>
+                        <td class="font-monospace">{{ device.node_id }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="text-muted fw-semibold">CAN ID</th>
+                        <td class="font-monospace">{{ device.can_id }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="text-muted fw-semibold">Mode</th>
+                        <td>{{ device.mode }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="text-muted fw-semibold">Manufacturer / Model</th>
+                        <td>{{ device.manuf }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="text-muted fw-semibold">Events / Space</th>
+                        <td>{{ device.event_num }}</td>
                     </tr>
                     {% else %}
-                    <!-- No devices -->
-                    <!-- Check if there is a device status message instead-->
-                        {% if device_status is defined and device_status is not none %}
-                        <tr>
-                            <td colspan="6" class="text-center text-muted fst-italic py-3">
-                                Searching for new devices.
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="6" class="text-center text-muted fst-italic py-3">
-                                No devices found.
-                            </td>
-                        </tr>
-                        {% endif %}
-                    {% endfor %}
+                    <tr>
+                        <td colspan="2" class="text-center text-muted fst-italic py-3">
+                            No device selected or found.
+                        </td>
+                    </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>
 
-        <!-- Section 2: Other Nodes (eg. GUI entries) -->
-        <h3 class="card-title mb-4 border-bottom pb-2">Other Nodes</h3>
+        <!-- Section 2: Associated Events -->
+        <h3 class="card-title mb-4 border-bottom pb-2">Associated Events</h3>
         
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead class="table-light">
                     <tr>
-                        <th scope="col" style="width: 120px;">Name</th>
-                        <th scope="col" class="text-center">Type</th>
-                        <th scope="col" class="text-center">Num States</th>
-                        <th scope="col" class="text-center">Current State</th>
+                        <th scope="col">Name</th>
+                        <th scope="col" class="text-center">Event ID</th>
+                        <th scope="col" class="text-center">Value</th>
+                        <th scope="col" class="text-center">Long/Short</th>
+                        <th scope="col" class="text-center">State</th>
+                        <th scope="col" class="text-end" style="width: 150px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for track_view_node in track_view_nodes %}
+                    {% set event_list = events if events is defined else (device.events if device is defined and device is not none else []) %}
+                    {% for event in event_list %}
                     <tr>
-                        <td class="fw-bold font-monospace">{{ track_view_node.name }}</td>
+                        <td class="fw-semibold">{{ event.name }}</td>
+                        <td class="text-center font-monospace">{{ event.id }}</td>
+                        <td class="text-center">{{ event.value }}</td>
+                        <td class="text-center">{{ event.long }}</td>
                         <td class="text-center">
-                            {{ track_view_node.type }}
+                            <span class="badge {{ 'bg-success' if event.state in ['On', 'ON', True, 1] else 'bg-secondary' }}">
+                                {{ event.state }}
+                            </span>
                         </td>
-                        <td class="text-center">
-                            {{ track_view_node.num_states }}
-                        </td>
-                        <td class="text-center">
-                            {{ track_view_node.state }}
+                        <td class="text-end text-nowrap">
+                            <fieldset class="btn-group btn-group-sm border-0 p-0 m-0">
+                                <legend class="visually-hidden">Event controls for {{ event.name }}</legend>
+                                <button type="button"
+                                        class="btn btn-outline-success"
+                                        hx-post="{{ url_for('node.set_event_state') }}"
+                                        hx-vals='{"node_id": "{{ device.node_id if device else "" }}", "event_id": "{{ event.id }}", "state": "on"}'
+                                        hx-target="#nodes-card"
+                                        hx-swap="outerHTML">
+                                    On
+                                </button>
+                                <button type="button"
+                                        class="btn btn-outline-danger"
+                                        hx-post="{{ url_for('node.set_event_state') }}"
+                                        hx-vals='{"node_id": "{{ device.node_id if device else "" }}", "event_id": "{{ event.id }}", "state": "off"}'
+                                        hx-target="#nodes-card"
+                                        hx-swap="outerHTML">
+                                    Off
+                                </button>
+                            </fieldset>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="text-center text-muted fst-italic py-3">
-                            No other nodes found.
+                        <td colspan="6" class="text-center text-muted fst-italic py-3">
+                            No associated events found.
                         </td>
                     </tr>
                     {% endfor %}
@@ -109,14 +117,15 @@
             </table>
         </div>
 
-        <!-- Manual Refresh Button (Forces refresh) -->
-        <!-- Also run discover -->
+        <!-- Manual Refresh Button (Forces refresh) & Back Link -->
         <div class="mt-4 pt-2 border-top d-flex gap-2">
             <button class="btn btn-primary px-4" 
-                    hx-get="{{ url_for('node.discover_refresh_nodes') }}"
-                    hx-vals='{}'>
+                hx-get="{{ url_for('node.discover_refresh_device', id=device.node_id) }}">
                 Refresh Status
             </button>
+            <a href="{{ url_for('node.list_nodes') }}" class="btn btn-outline-secondary px-4">
+                Back to Devices
+            </a>
         </div>
 
     </div>

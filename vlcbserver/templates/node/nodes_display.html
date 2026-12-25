@@ -21,14 +21,17 @@
                         <th scope="col" class="text-center">Type</th>
                         <th scope="col" class="text-center">CAN ID</th>
                         <th scope="col" class="text-center">Num Evs</th>
-                        <!-- Optional future column for actions -->
-                        <!-- <th scope="col" class="text-end">Action</th> -->
+                        <th scope="col" class="text-end" style="width: 100px;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for device in devices %}
                     <tr>
-                        <td class="fw-bold font-monospace">{{ device.id }}</td>
+                        <td class="fw-bold font-monospace">
+                            <a href="{{ url_for('node.show_device', id=device.id) }}" class="text-decoration-none">
+                                {{ device.id }}
+                            </a>
+                        </td>
                         <td>
                             {% if device.image %}
                                 <img src="{{ url_for('api.node.image', filename=device.image) }}" 
@@ -39,7 +42,11 @@
                                 <span class="badge bg-light text-muted border">No Image</span>
                             {% endif %}
                         </td>
-                        <td class="fw-semibold">{{ device.name }}</td>
+                        <td class="fw-semibold">
+                            <a href="{{ url_for('node.show_device', id=device.id) }}" class="text-decoration-none text-dark">
+                                {{ device.name }}
+                            </a>
+                        </td>
                         <td class="text-center">
                             {{ device.type }}
                         </td>
@@ -49,19 +56,25 @@
                         <td class="text-center">
                             {{ device.num_evs }}
                         </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('node.show_device', id=device.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+                        </td>
                     </tr>
                     {% else %}
                     <!-- No devices -->
                     <!-- Check if there is a device status message instead-->
                         {% if device_status is defined and device_status is not none %}
                         <tr>
-                            <td colspan="6" class="text-center text-muted fst-italic py-3">
+                            <td colspan="7" class="text-center text-muted fst-italic py-3">
                                 Searching for new devices.
                             </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="text-center text-muted fst-italic py-3">
+                            <td colspan="7" class="text-center text-muted fst-italic py-3">
                                 No devices found.
                             </td>
                         </tr>
